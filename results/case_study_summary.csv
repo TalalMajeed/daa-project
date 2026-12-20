@@ -1,0 +1,3 @@
+system,k,bills,distinct_amounts,notes_greedy,notes_optimal,extra_notes_greedy,bills_where_greedy_worse,amounts_where_greedy_worse,mean_notes_per_bill_optimal,validation_1_5000_mismatches,first_mismatch,kozen_zaks_canonical
+PKR standard,10,1141,139,3097,3097,0,0,0,2.714,0,,True
+PKR with Rs 75,11,1141,139,2912,2896,16,16,10,2.538,600,125,False

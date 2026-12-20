@@ -1,0 +1,59 @@
+system,k,algorithm,amount,median_ms,coins_used,status
+PKR standard,10,greedy,100,0.028208,1,ok
+PKR standard,10,greedy,300,0.033209,3,ok
+PKR standard,10,greedy,1000,0.028667,1,ok
+PKR standard,10,greedy,3000,0.035104,3,ok
+PKR standard,10,greedy,10000,0.027646,2,ok
+PKR standard,10,greedy,30000,0.025500,6,ok
+PKR standard,10,greedy,100000,0.030000,20,ok
+PKR standard,10,greedy,300000,0.027146,60,ok
+PKR standard,10,greedy,1000000,0.030416,200,ok
+PKR standard,10,dp,100,0.076687,1,ok
+PKR standard,10,dp,300,0.157916,3,ok
+PKR standard,10,dp,1000,0.541104,1,ok
+PKR standard,10,dp,3000,1.844375,3,ok
+PKR standard,10,dp,10000,6.008583,2,ok
+PKR standard,10,dp,30000,17.777729,6,ok
+PKR standard,10,dp,100000,58.677562,20,ok
+PKR standard,10,dp,300000,187.334542,60,ok
+PKR standard,10,dp,1000000,663.672646,200,ok
+PKR standard,10,memo,100,0.128958,1,ok
+PKR standard,10,memo,300,0.270104,3,ok
+PKR standard,10,memo,1000,0.965542,1,ok
+PKR standard,10,memo,3000,3.189104,3,ok
+PKR standard,10,memo,10000,11.885958,2,ok
+PKR standard,10,memo,30000,39.183521,6,ok
+PKR standard,10,memo,100000,132.655146,20,ok
+PKR standard,10,memo,300000,528.968667,60,ok
+PKR standard,10,memo,1000000,1916.202855,200,ok
+PKR with Rs 75,11,greedy,100,0.032271,1,ok
+PKR with Rs 75,11,greedy,300,0.036688,3,ok
+PKR with Rs 75,11,greedy,1000,0.031021,1,ok
+PKR with Rs 75,11,greedy,3000,0.034167,3,ok
+PKR with Rs 75,11,greedy,10000,0.031709,2,ok
+PKR with Rs 75,11,greedy,30000,0.030354,6,ok
+PKR with Rs 75,11,greedy,100000,0.029458,20,ok
+PKR with Rs 75,11,greedy,300000,0.034250,60,ok
+PKR with Rs 75,11,greedy,1000000,0.029229,200,ok
+PKR with Rs 75,11,dp,100,0.077458,1,ok
+PKR with Rs 75,11,dp,300,0.172104,3,ok
+PKR with Rs 75,11,dp,1000,0.557791,1,ok
+PKR with Rs 75,11,dp,3000,1.776812,3,ok
+PKR with Rs 75,11,dp,10000,6.289250,2,ok
+PKR with Rs 75,11,dp,30000,21.260645,6,ok
+PKR with Rs 75,11,dp,100000,68.829334,20,ok
+PKR with Rs 75,11,dp,300000,205.554958,60,ok
+PKR with Rs 75,11,dp,1000000,646.345646,200,ok
+PKR with Rs 75,11,memo,100,0.116645,1,ok
+PKR with Rs 75,11,memo,300,0.291791,3,ok
+PKR with Rs 75,11,memo,1000,1.104834,1,ok
+PKR with Rs 75,11,memo,3000,3.486355,3,ok
+PKR with Rs 75,11,memo,10000,11.966042,2,ok
+PKR with Rs 75,11,memo,30000,39.252521,6,ok
+PKR with Rs 75,11,memo,100000,132.572604,20,ok
+PKR with Rs 75,11,memo,300000,547.908229,60,ok
+PKR with Rs 75,11,memo,1000000,2062.968604,200,ok
+PKR standard,10,exhaustive,100,100.733729,1,ok
+PKR standard,10,exhaustive,300,,,timed out
+PKR with Rs 75,11,exhaustive,100,47.760167,1,ok
+PKR with Rs 75,11,exhaustive,300,,,timed out
