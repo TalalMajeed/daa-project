@@ -7,7 +7,7 @@ from .exhaustive import ExhaustiveTimeout, exhaustive
 from .greedy import greedy
 from .memo import memoized
 
-# Name used on the command line -> function. All share the signature f(coins, amount).
+# cli name -> function, all take (coins, amount)
 ALGORITHMS = {
     "greedy": greedy,
     "dp": dynamic,

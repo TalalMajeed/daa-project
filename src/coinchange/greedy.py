@@ -1,27 +1,21 @@
-"""Greedy coin change: repeatedly take the largest coin that still fits.
+"""Greedy: keep taking the biggest coin that fits.
 
-Pseudocode
-    sort D in decreasing order                       # O(k log k)
-    remaining <- A
-    for each coin c in D:                            # k iterations
-        q <- floor(remaining / c)                    # take c as many times as it fits
-        if q > 0: record (c, q); remaining <- remaining - q * c
-    if remaining = 0: return the recorded coins
-    else: report failure (greedy found no exact combination)
+Pseudocode:
+    sort D descending
+    remaining = A
+    for each c in D:
+        q = remaining // c
+        if q > 0: record (c, q), remaining -= q*c
+    if remaining == 0 return coins, else fail
 
-Complexity (tied to this code)
-    Time  O(k log k): one sort, then one pass with a single integer division
-          per denomination. Taking c "q times" is one division, not q steps,
-          so the run time does not grow with A.
-    Space O(k): the sorted copy of D and the {coin: count} answer.
+Time: O(k log k) for the sort + one pass over k coins. we use division so
+      taking a coin q times is one step, i.e. doesn't depend on A.
+Space: O(k)
 
-Correctness
-    Greedy always returns a valid combination when it succeeds (every step
-    subtracts coins that fit), but it is optimal only for *canonical* coin
-    systems such as the standard PKR set. For non-canonical systems it can
-    use more coins than needed (PKR + Rs 75: 125 -> 100 + 20 + 5, three notes,
-    while 75 + 50 uses two) or fail outright when no coin 1 exists
-    ({4, 3} with A = 6: takes 4, then 2 is left). See canonical.py.
+Note: greedy is only optimal for canonical systems (like normal PKR).
+e.g. PKR + Rs 75 note, A = 125: greedy gives 100+20+5 (3) but 75+50 is 2.
+and with no 1 coin it can just fail: {4, 3}, A = 6 -> takes 4, 2 left over.
+see canonical.py
 """
 
 from __future__ import annotations
@@ -30,11 +24,11 @@ from .common import Result, validate
 
 
 def greedy(coins: list[int], amount: int) -> Result:
-    """Largest-coin-first change for `amount`. Not always optimal; see module docstring."""
-    ordered = sorted(validate(coins, amount), reverse=True)  # O(k log k)
+    """largest coin first, not always optimal"""
+    ordered = sorted(validate(coins, amount), reverse=True)
     remaining = amount
     used: dict[int, int] = {}
-    for c in ordered:  # O(k) loop, one division per coin
+    for c in ordered:
         q, remaining = divmod(remaining, c)
         if q:
             used[c] = q

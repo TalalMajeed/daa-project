@@ -1,23 +1,22 @@
-"""Case study: paying campus tuck-shop bills with the fewest Pakistani rupee notes and coins.
+"""Case study: min PKR notes/coins for Khaapa bills (tuck shop at K2, NUST H-12)
 
     python src/case_study.py
 
-Context   Khaapa, the student-run tuck shop at K2 Block, NUST H-12.
-Data      tests/case_study/khaapa_cash_bills.csv: the totals of all 1,141 cash
-          bills from 5 to 29 October 2026 (139 distinct amounts, Rs 3 to Rs 2,640).
-Mapping   each bill total is the amount A; the denominations in circulation are
-          the coin system D; the answer is the fewest notes and coins that
-          make the bill exactly.
-Systems   PKR standard  {1, 2, 5, 10, 20, 50, 100, 500, 1000, 5000}
-          PKR with the Rs 75 commemorative note (issued by the State Bank in 2022)
-Validation
-          1. greedy against the DP optimum for every amount Rs 1 to 5,000 in
-             both systems (the check in the proposal);
-          2. the Kozen-Zaks test, which makes check 1 a proof for all amounts;
-          3. two bills checked by hand (Rs 125 and Rs 2,640).
+data: tests/case_study/khaapa_cash_bills.csv, all 1141 cash bills from
+      5 to 29 Oct 2026 (139 distinct amounts, Rs 3 to Rs 2640)
+bill total = A, notes in circulation = D
 
-Writes data/case_study_per_amount.csv, data/case_study_validation_1_5000.csv
-and results/case_study_summary.csv.
+two systems:
+  PKR standard   {1, 2, 5, 10, 20, 50, 100, 500, 1000, 5000}
+  PKR + Rs 75    (commemorative note, SBP 2022)
+
+validation:
+  1. greedy vs dp for every amount 1..5000 in both systems (from proposal)
+  2. kozen zaks check (makes 1 a proof for all amounts)
+  3. Rs 125 and Rs 2640 checked by hand
+
+outputs data/case_study_per_amount.csv, data/case_study_validation_1_5000.csv
+and results/case_study_summary.csv
 """
 
 from __future__ import annotations
@@ -41,7 +40,6 @@ BILLS = ROOT / "tests" / "case_study" / "khaapa_cash_bills.csv"
 
 
 def load_bills() -> list[tuple[int, int]]:
-    """(amount, number of bills) pairs from the case-study input."""
     lines = [ln for ln in BILLS.read_text().splitlines() if ln and not ln.startswith("#")]
     reader = csv.DictReader(lines)
     return [(int(r["amount_rs"]), int(r["bills"])) for r in reader]
@@ -82,7 +80,7 @@ def main() -> None:
                                    optimal_notes=d.count, optimal_combination=fmt(d.used),
                                    greedy_extra=worse))
 
-        # Validation 1 and 2: every amount 1..5000, plus the complete Kozen-Zaks check.
+        # validation 1 + 2
         dp, _, inf = dp_table(coins, 5000)
         mismatches = [a for a in range(1, 5001) if greedy(coins, a).count != dp[a]]
         kz = find_counterexample(coins)
@@ -104,11 +102,11 @@ def main() -> None:
             write(ROOT / "data" / "case_study_validation_1_5000.csv",
                   [dict(amount_rs=a, greedy_notes=greedy(coins, a).count, optimal_notes=dp[a]) for a in mismatches])
 
-    # Validation 3: hand checks.
+    # validation 3, hand checked
     pkr75 = SYSTEMS["PKR with Rs 75"]
-    assert dynamic(pkr75, 125).used == {75: 1, 50: 1}  # 2 notes; greedy 100 + 20 + 5
+    assert dynamic(pkr75, 125).used == {75: 1, 50: 1}  # greedy does 100+20+5
     assert greedy(pkr75, 125).count == 3
-    assert dynamic(SYSTEMS["PKR standard"], 2640).used == {1000: 2, 500: 1, 100: 1, 20: 2}  # 6 notes
+    assert dynamic(SYSTEMS["PKR standard"], 2640).used == {1000: 2, 500: 1, 100: 1, 20: 2}
     print("hand checks passed: Rs 125 -> 75 + 50; Rs 2,640 -> 1000x2 + 500 + 100 + 20x2")
 
     write(ROOT / "data" / "case_study_per_amount.csv", per_amount)

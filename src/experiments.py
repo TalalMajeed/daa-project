@@ -1,21 +1,18 @@
-"""Controlled experiments E1 to E5. Writes raw results to data/*.csv.
+"""Experiments E1-E5, raw results go to data/*.csv
 
-    python src/experiments.py            # run all five (about 5 minutes on an M4)
-    python src/experiments.py e1 e4      # run only some
+    python src/experiments.py          # all of them (~5 min on M4)
+    python src/experiments.py e1 e4    # just some
 
-Every setting (coin systems, sizes, repetitions, seed, time limits) is read
-from config/experiment_config.json, so a run can be reproduced exactly.
+all settings come from config/experiment_config.json so runs are reproducible
 
-E1  run time against amount A (10^2 .. 10^6), canonical and non-canonical PKR
-E2  run time against number of denominations k (3 .. 20) at A = 10^5
-E3  growth of exhaustive search with A and k, against memo and DP
-E4  greedy optimality gap on named systems for A = 1 .. 5,000, and how often
-    a random coin system is safe for greedy
-E5  peak memory and recursion depth, including the adverse system D = {1}
+E1  time vs A (10^2 to 10^6), canonical + non canonical PKR
+E2  time vs k (3 to 20) at A = 10^5
+E3  exhaustive growth with A and k, compared to memo and dp
+E4  greedy gap for A = 1..5000 + how often random systems are canonical
+E5  peak memory and recursion depth, incl. worst case D = {1}
 
-Timing rules (manual section 7): inputs are built before the clock starts,
-time.perf_counter_ns is used, each point is the median of 10 runs, and memory
-is measured in a separate run (peak RSS of a child process, see measure.py).
+timing follows manual sec 7 (median of 10, perf_counter_ns, memory separate,
+see measure.py)
 """
 
 from __future__ import annotations
@@ -60,11 +57,11 @@ def log(msg: str) -> None:
     print(msg, flush=True)
 
 
-# ---------------------------------------------------------------- E1
+# E1
 def e1_runtime_vs_amount() -> None:
     cfg = CONFIG["e1_runtime_vs_amount"]
     rows = []
-    # Polynomial algorithms: every (system, algorithm, A) point timed in round-robin rounds.
+    # non exhaustive ones, timed round robin
     keys, tasks = [], []
     for sys_name in cfg["systems"]:
         for algo in cfg["algorithms"]:
@@ -77,7 +74,7 @@ def e1_runtime_vs_amount() -> None:
         rows.append(dict(system=sys_name, k=len(SYSTEMS[sys_name]), algorithm=algo, amount=amount,
                          median_ms=f"{ms:.6f}", coins_used=res.count, status="ok"))
         log(f"  E1 {sys_name:<15} {algo:<10} A={amount:>8}  {ms:10.3f} ms  coins={res.count}")
-    # Exhaustive: grow A until one run passes the time limit.
+    # exhaustive: keep increasing A till it times out
     if "exhaustive" in cfg["algorithms"]:
         fn = partial(exhaustive, time_limit=cfg["exhaustive_time_limit_s"])
         for sys_name in cfg["systems"]:
@@ -96,9 +93,9 @@ def e1_runtime_vs_amount() -> None:
     write_csv("e1_runtime_vs_amount.csv", rows)
 
 
-# ---------------------------------------------------------------- E2
+# E2
 def random_system(rng: random.Random, k: int, max_coin: int) -> list[int]:
-    """A coin system with a coin of 1 (so every amount is formable) plus k - 1 distinct values."""
+    # always include 1 so every amount works
     return sorted([1, *rng.sample(range(2, max_coin + 1), k - 1)])
 
 
@@ -120,7 +117,7 @@ def e2_runtime_vs_k() -> None:
     write_csv("e2_runtime_vs_k.csv", rows)
 
 
-# ---------------------------------------------------------------- E3
+# E3
 def e3_exhaustive_growth() -> None:
     cfg = CONFIG["e3_exhaustive_growth"]
     base = SYSTEMS[cfg["prefixes_of"]]
@@ -128,7 +125,7 @@ def e3_exhaustive_growth() -> None:
     for k in cfg["ks"]:
         coins = base[:k]
         for amount in cfg["amounts"]:
-            # one probe run decides whether 10 repeats are affordable
+            # do one run first, if its slow only do 3 repeats
             start = time.perf_counter()
             try:
                 res, calls = exhaustive_with_calls(coins, amount, time_limit=cfg["time_limit_s"])
@@ -153,10 +150,10 @@ def e3_exhaustive_growth() -> None:
     write_csv("e3_exhaustive_growth.csv", rows)
 
 
-# ---------------------------------------------------------------- E4
+# E4
 def gap_profile(coins: list[int], max_amount: int) -> tuple[np.ndarray, np.ndarray]:
-    """Greedy and optimal coin counts for every A in 1..max_amount (NaN = not formable)."""
-    dp, _, inf = dp_table(coins, max_amount)  # one O(kA) pass gives every optimum
+    """greedy and optimal counts for A = 1..max_amount, NaN if not possible"""
+    dp, _, inf = dp_table(coins, max_amount)
     opt = np.array([np.nan if v >= inf else v for v in dp[1:]], dtype=float)
     grd = np.array([np.nan if (c := greedy(coins, a).count) is None else c for a in range(1, max_amount + 1)], dtype=float)
     return grd, opt
@@ -194,21 +191,21 @@ def e4_greedy_gap() -> None:
     write_csv("e4_greedy_gap_summary.csv", summary)
     write_csv("e4_greedy_gap_per_amount.csv", per_amount)
 
-    # How often is a random system (with a coin of 1) safe for greedy?
+    # random systems: how many are canonical
     rng = random.Random(CONFIG["seed"])
     rand_rows = []
     for k in cfg["random_ks"]:
         canonical = 0
         for _ in range(cfg["random_systems_per_k"]):
             coins = random_system(rng, k, cfg["random_max_coin"])
-            canonical += find_counterexample(coins).canonical  # complete check (Kozen-Zaks bound)
+            canonical += find_counterexample(coins).canonical
         rand_rows.append(dict(k=k, systems=cfg["random_systems_per_k"], canonical=canonical,
                               pct_canonical=f"{100 * canonical / cfg['random_systems_per_k']:.1f}"))
         log(f"  E4 random k={k:>2}: {canonical}/{cfg['random_systems_per_k']} canonical")
     write_csv("e4_random_systems_canonical.csv", rand_rows)
 
 
-# ---------------------------------------------------------------- E5
+# E5
 def e5_memory() -> None:
     cfg = CONFIG["e5_memory"]
     systems = {name: SYSTEMS[name] for name in cfg["systems"]}

@@ -1,11 +1,10 @@
-"""Make the graphs and tables in results/ from the raw CSV files in data/.
+"""Graphs + tables in results/ from data/*.csv
 
     python src/plots.py            # report figures and tables
-    python src/plots.py --slides   # the same data in the presentation theme
+    python src/plots.py --slides   # slide versions
 
-Plotting is kept separate from measuring, so no plotting time is ever inside a
-timed region. Figures are greyscale with a distinct marker and line style per
-algorithm, so they stay readable when the report is printed in black and white.
+kept separate from experiments so plotting never ends up in timing.
+greyscale with different markers/line styles so it works printed b&w
 """
 
 from __future__ import annotations
@@ -53,7 +52,6 @@ def save(fig, name: str) -> None:
 
 
 def write_table(name: str, header: list[str], rows: list[list]) -> None:
-    """Write a table as CSV (for tools) and Markdown (for reading)."""
     with (RESULTS / f"{name}.csv").open("w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(header)
@@ -69,7 +67,7 @@ def line(ax, xs, ys, algo, **kw):
     ax.plot(xs, ys, color=grey, marker=marker, linestyle=ls, label=kw.pop("label", label), **kw)
 
 
-# ---------------------------------------------------------------- figures
+# figures
 def fig_runtime_vs_amount() -> None:
     raw = read("e1_runtime_vs_amount.csv")
     timed_out = {(r["system"], r["algorithm"], int(r["amount"])) for r in raw if r["status"] == "timed out"}
@@ -89,7 +87,7 @@ def fig_runtime_vs_amount() -> None:
     axes[0].legend(loc="upper left", frameon=False)
     save(fig, "fig1_runtime_vs_amount.png")
 
-    # Table: median ms at each A
+    # table
     amounts = sorted({int(r["amount"]) for r in rows})
     table = []
     for system in systems:
@@ -243,9 +241,8 @@ def fig_case_study() -> None:
     )
 
 
-# ---------------------------------------------------------------- slide charts
-# Same data, restyled for the presentation theme (white, money green and gold, cool greys).
-RED, INK, GREY, LIGHT = "#0B7A3B", "#1C191A", "#8D8B8C", "#CDDADE"  # RED is the theme accent (green)
+# slide charts (same data, presentation colors)
+RED, INK, GREY, LIGHT = "#0B7A3B", "#1C191A", "#8D8B8C", "#CDDADE"  # RED is actually green, accent color
 GOLD, GOLD_DARK = "#E0A800", "#7A5600"
 
 

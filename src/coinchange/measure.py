@@ -1,20 +1,18 @@
-"""Fair measurement helpers shared by the CLI, the experiments and the case study.
+"""Timing and memory helpers (used by cli, experiments and case study).
 
-Rules from the project manual, section 7:
-  * time only the algorithm call: inputs are built before the clock starts;
-  * use a high-resolution monotonic timer (time.perf_counter_ns);
-  * repeat short runs and report the median;
-  * interleave the repeats across all measured points (round-robin), so a
-    burst of background load on a shared laptop, or the OS moving the
-    process between performance and efficiency cores, is spread over every
-    point instead of inflating a few of them;
-  * measure memory in a separate run, so measuring never distorts the timing.
+Following section 7 of the manual:
+- only the algorithm call is timed, inputs are made before
+- time.perf_counter_ns
+- repeat and take median
+- repeats are interleaved round robin over all points, so if the laptop gets
+  busy (or the OS moves us to efficiency cores) it hits every point a bit
+  instead of messing up a few
+- memory measured in a separate run so it doesnt affect timing
 
-Memory is the growth of the peak resident set size (RSS) of a fresh child
-process during one call. We first tried tracemalloc, but with the memo's
-recursion 10^4 to 10^5 frames deep it became over 1,000 times slower (61 s for
-one call at A = 30,000), and it does not count the interpreter's frame stack
-at all. Peak RSS counts the arrays and the recursion stack together.
+Memory = how much peak RSS grows in a fresh child process during one call.
+Tried tracemalloc first but with memo's deep recursion (10^4 to 10^5 frames)
+it was >1000x slower (61 s for one call at A = 30000) and it doesnt even count
+the frame stack. Peak RSS gets both arrays and stack.
 """
 
 from __future__ import annotations
@@ -33,17 +31,17 @@ Algorithm = Callable[[list[int], int], Result]
 
 
 def median_time_ms(fn: Algorithm, coins: list[int], amount: int, repeats: int = 10) -> tuple[float, Result]:
-    """Run fn(coins, amount) `repeats` times; return (median milliseconds, last result)."""
+    """returns (median ms, last result)"""
     samples: list[int] = []
     result: Result | None = None
     gc_was_on = gc.isenabled()
-    gc.disable()  # a collection in the middle of one run is noise, not algorithm cost
+    gc.disable()  # dont want gc running mid timing
     try:
         for _ in range(repeats):
             start = time.perf_counter_ns()
             result = fn(coins, amount)
             samples.append(time.perf_counter_ns() - start)
-            gc.collect()  # collect between runs, outside the timed region
+            gc.collect()
     finally:
         if gc_was_on:
             gc.enable()
@@ -52,10 +50,8 @@ def median_time_ms(fn: Algorithm, coins: list[int], amount: int, repeats: int = 
 
 
 def interleaved_medians(tasks: list[tuple[Algorithm, list[int], int]], repeats: int = 10) -> list[tuple[float, Result]]:
-    """Time every (fn, coins, amount) task `repeats` times in round-robin order.
-
-    Round r runs task 0, 1, ..., n-1 once each; the result for each task is the
-    median over its `repeats` runs (in ms) and the result of its last run.
+    """Times all tasks round robin (each round runs every task once).
+    returns (median ms, last result) per task
     """
     samples: list[list[int]] = [[] for _ in tasks]
     last: list[Result | None] = [None] * len(tasks)
@@ -76,7 +72,7 @@ def interleaved_medians(tasks: list[tuple[Algorithm, list[int], int]], repeats: 
 
 def _max_rss_kib() -> float:
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return rss / 1024 if sys.platform == "darwin" else float(rss)  # macOS reports bytes, Linux KiB
+    return rss / 1024 if sys.platform == "darwin" else float(rss)  # mac gives bytes, linux gives KiB
 
 
 def _child(fn: Algorithm, coins: list[int], amount: int, out) -> None:
@@ -88,11 +84,10 @@ def _child(fn: Algorithm, coins: list[int], amount: int, out) -> None:
 
 
 def peak_memory_kib(fn: Algorithm, coins: list[int], amount: int) -> float:
-    """Extra peak RSS, in KiB, used by one fn(coins, amount) call in a fresh process.
+    """Extra peak RSS (KiB) for one call, run in a new process.
 
-    The child process starts with the interpreter and inputs already loaded, so
-    the difference is the algorithm's own arrays and recursion stack. Values
-    under about 100 KiB are below the page-level resolution and read as ~0.
+    child already has inputs loaded so the difference is just the algorithm.
+    anything under ~100 KiB is basically 0 (page size resolution)
     """
     ctx = mp.get_context("spawn")
     recv, send = ctx.Pipe(duplex=False)

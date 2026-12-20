@@ -1,14 +1,13 @@
-"""Correctness tests for the four coin change algorithms.
+"""tests for the 4 algorithms
 
-Run from the package root:  python -m pytest tests -q
+run from root: python -m pytest tests -q
 
-Coverage, as the project manual asks:
-  * ordinary cases checked by hand (D = {1, 3, 4}, A = 6 from the proposal);
-  * a cross-check of DP, memo and exhaustive on every A <= 40 for 10 coin systems;
-  * boundary cases (A = 0, a single coin of 1, k = 20, the A <= 10^6 limit);
-  * adverse cases (no coin of 1, unreachable amounts, greedy counterexamples,
-    deep recursion for the memo);
-  * the greedy-safety check against known canonical and non-canonical systems.
+covers what the manual asks for:
+- normal cases checked by hand ({1,3,4}, A=6 from proposal)
+- dp vs memo vs exhaustive for all A <= 40 on 10 systems
+- boundary (A=0, only coin 1, k=20, A <= 10^6 limit)
+- adverse (no 1 coin, unreachable amounts, greedy fails, deep recursion)
+- greedy safety check on known canonical / non canonical systems
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ from coinchange.memo import memoized_with_depth  # noqa: E402
 PKR = [1, 2, 5, 10, 20, 50, 100, 500, 1000, 5000]
 PKR_75 = sorted(PKR + [75])
 
-# Systems for the exact cross-check: canonical, non-canonical and without a coin of 1.
+# canonical, non canonical, and some without 1
 CROSS_CHECK_SYSTEMS = [
     [1],
     [1, 2, 5],
@@ -50,7 +49,7 @@ CROSS_CHECK_SYSTEMS = [
 ]
 
 
-# ---------- ordinary, hand-checked cases ----------
+# normal cases
 
 @pytest.mark.parametrize(
     "coins, amount, expected",
@@ -63,7 +62,7 @@ CROSS_CHECK_SYSTEMS = [
     ],
 )
 def test_exact_algorithms_match_hand_answers(coins, amount, expected):
-    # exhaustive is exponential in k, so it joins only for the small systems
+    # exhaustive too slow for big k
     fns = (dynamic, memoized, exhaustive) if len(coins) <= 4 else (dynamic, memoized)
     for fn in fns:
         result = fn(coins, amount)
@@ -75,11 +74,11 @@ def test_exact_algorithms_match_hand_answers(coins, amount, expected):
 def test_greedy_hand_cases():
     assert greedy([1, 3, 4], 6).used == {4: 1, 1: 2}  # 3 coins, optimum is 2
     assert greedy(PKR, 380).used == {100: 3, 50: 1, 20: 1, 10: 1}
-    assert greedy(PKR_75, 125).used == {100: 1, 20: 1, 5: 1}  # the proposal's example
+    assert greedy(PKR_75, 125).used == {100: 1, 20: 1, 5: 1}  # example from proposal
     assert dynamic(PKR_75, 125).used == {75: 1, 50: 1}
 
 
-# ---------- cross-check of the exact algorithms ----------
+# cross check
 
 @pytest.mark.parametrize("coins", CROSS_CHECK_SYSTEMS, ids=str)
 def test_dp_memo_exhaustive_agree_for_every_amount_up_to_40(coins):
@@ -100,7 +99,7 @@ def test_greedy_is_valid_and_never_beats_the_optimum(coins):
             assert d.feasible and g.count >= d.count
 
 
-# ---------- boundary cases ----------
+# boundary
 
 def test_zero_amount_needs_no_coins():
     for fn in (greedy, dynamic, memoized, exhaustive):
@@ -135,7 +134,7 @@ def test_largest_allowed_amount():
     assert greedy(PKR, 10**6).count == 200
 
 
-# ---------- adverse cases ----------
+# adverse
 
 def test_greedy_fails_without_a_coin_of_one():
     assert greedy([3, 4], 6).count is None  # takes 4, then 2 is left
@@ -150,8 +149,8 @@ def test_unreachable_amount_is_reported_by_every_algorithm():
 def test_memo_survives_recursion_far_past_the_default_limit():
     result, depth = memoized_with_depth([1], 100_000)
     assert result.count == 100_000
-    assert depth == 100_000  # 100x the default limit of 1,000
-    assert sys.getrecursionlimit() < 100_000  # limit restored afterwards
+    assert depth == 100_000
+    assert sys.getrecursionlimit() < 100_000  # check it got reset
 
 
 def test_exhaustive_stops_at_its_time_limit():
@@ -159,7 +158,7 @@ def test_exhaustive_stops_at_its_time_limit():
         exhaustive(PKR, 2000, time_limit=0.05)
 
 
-# ---------- greedy safety (canonical systems) ----------
+# canonical check
 
 @pytest.mark.parametrize("coins", [PKR, [1, 5, 10, 25], [1, 2, 4, 8, 16]], ids=str)
 def test_canonical_systems_have_no_counterexample(coins):
@@ -180,14 +179,14 @@ def test_non_canonical_systems_report_their_smallest_counterexample(coins, small
         assert greedy(coins, a).count == dynamic(coins, a).count
 
 
-# ---------- sample inputs shipped in tests/inputs ----------
+# sample input files
 
 def test_sample_input_files_run_through_the_cli(capsys):
     from run_algorithm import main
 
     for path in sorted((ROOT / "tests" / "inputs").glob("*.json")):
         if "1e6" in path.name:
-            continue  # the large input is a timing demo, covered above
+            continue  # big one is just for timing
         assert main(["--algorithm", "all", "--input", str(path), "--repeat", "1", "--time-limit", "0.2"]) == 0
-        json.loads(path.read_text())  # every sample is valid JSON
+        json.loads(path.read_text())
     assert "greedy" in capsys.readouterr().out

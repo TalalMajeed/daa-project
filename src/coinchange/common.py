@@ -1,11 +1,10 @@
-"""Shared types and input checks for the coin change algorithms.
+"""Common stuff used by all the algorithms (Result class + input validation).
 
-Problem (Topic T8): given k coin denominations D = {d1, ..., dk} with an
-unlimited supply of each, and an amount A, find the fewest coins whose values
-sum exactly to A, or report that A cannot be formed.
+Problem (T8): we have k denominations D = {d1..dk}, unlimited of each, and an
+amount A. Find the min number of coins that add up to exactly A, or say its
+not possible.
 
-Every algorithm in this package returns a `Result`, so outputs can be compared
-directly in tests, experiments and the case study.
+All algorithms return a Result so we can compare them directly in tests etc.
 """
 
 from __future__ import annotations
@@ -13,21 +12,19 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 
-# Limits from the approved proposal: k <= 20 and A <= 10^6.
+# limits we gave in the proposal
 MAX_K = 20
 MAX_AMOUNT = 10**6
 
 
 @dataclass
 class Result:
-    """Outcome of one algorithm on one (coins, amount) instance.
+    """Result of running one algorithm on (coins, amount).
 
-    count  -- number of coins used, or None when no combination was found.
-    used   -- how many of each coin, largest coin first, e.g. {100: 1, 20: 1, 5: 1}
-              (empty when count is None). A dict keeps greedy's output O(k)
-              even when the answer holds thousands of coins.
-    exact  -- True for algorithms that always return the true optimum
-              (DP, memoized, exhaustive); False for greedy.
+    count: no. of coins, None if no combination exists
+    used:  {coin: how many}, largest first e.g. {100: 1, 20: 1, 5: 1}.
+           using a dict so greedy stays O(k) even if answer has 1000s of coins
+    exact: False only for greedy
     """
 
     algorithm: str
@@ -41,11 +38,11 @@ class Result:
         return self.count is not None
 
     def total(self) -> int:
-        """Sum of the coins used; equals `amount` for every feasible result."""
+        # should always equal amount if feasible
         return sum(c * q for c, q in self.used.items())
 
     def describe(self) -> str:
-        """Human-readable answer, e.g. '3 coins: 100 x1, 20 x1, 5 x1'."""
+        # e.g. '3 coins: 100 x1, 20 x1, 5 x1'
         if not self.feasible:
             return "no combination of these coins makes this amount"
         parts = ", ".join(f"{c} x{q}" for c, q in self.used.items())
@@ -53,10 +50,10 @@ class Result:
 
 
 def validate(coins: list[int], amount: int, *, enforce_limits: bool = True) -> list[int]:
-    """Check an instance and return the denominations as a sorted, de-duplicated list.
+    """Validate input, return coins sorted with duplicates removed.
 
-    Raises ValueError for empty or non-positive denominations, a negative
-    amount, or (when enforce_limits is True) k > 20 or A > 10^6.
+    raises ValueError on bad coins / negative amount, and on k > 20 or
+    A > 10^6 unless enforce_limits=False
     """
     if not coins:
         raise ValueError("at least one denomination is required")
@@ -74,10 +71,9 @@ def validate(coins: list[int], amount: int, *, enforce_limits: bool = True) -> l
 
 
 def rebuild(choice: list[int], amount: int) -> dict[int, int]:
-    """Walk a choice table back from `amount` to 0 and count the coins used.
+    """Go back through choice[] from amount to 0 and count coins.
 
-    choice[a] holds the last coin added to reach a in an optimal solution.
-    Runs in O(number of coins in the answer), at most A steps.
+    choice[a] = last coin used to get to a. O(no. of coins in answer)
     """
     used: Counter[int] = Counter()
     a = amount

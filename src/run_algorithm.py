@@ -1,22 +1,15 @@
-"""Command-line entry point: run one coin change algorithm on one input file.
+"""CLI to run an algorithm on an input file.
 
-Standard form from the project manual:
-
+usage (format from the manual):
     python src/run_algorithm.py --algorithm <name> --input <file>
 
-<name> is greedy, dp, memo, exhaustive, or all. The input is a JSON file:
-
+name = greedy, dp, memo, exhaustive or all. input file is json:
     {"coins": [1, 3, 4], "amount": 6}
-
-or several amounts on the same coin system:
-
+or multiple amounts:
     {"coins": [1, 2, 5, 10, 20, 50, 75, 100, 500, 1000, 5000], "amounts": [125, 380]}
 
-For each amount the program prints the algorithm, input size (k and A), the
-result, the median run time and the extra peak memory of one call (shown as ~0
-when it is below the ~64 KiB page-level resolution). `--check-greedy` also says
-whether the coin system is safe for greedy (canonical) and, if not, gives the
-smallest amount where greedy is beaten.
+prints k, A, result, median time and extra memory (~0 if under 64 KiB).
+--check-greedy also tells you if greedy is safe for the coin system.
 """
 
 from __future__ import annotations
@@ -34,7 +27,6 @@ from coinchange.measure import median_time_ms, peak_memory_kib  # noqa: E402
 
 
 def load_instance(path: Path) -> tuple[list[int], list[int]]:
-    """Read coins and amounts from a JSON input file."""
     data = json.loads(path.read_text())
     coins = data["coins"]
     amounts = data["amounts"] if "amounts" in data else [data["amount"]]
@@ -79,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
             except ValueError as exc:
                 print(f"error: {exc}", file=sys.stderr)
                 return 2
-            mem = f"{kib:.0f}" if kib >= 64 else "~0"  # below page-level resolution
+            mem = f"{kib:.0f}" if kib >= 64 else "~0"
             print(f"{name:<11} {ms:>10.4f} {mem:>9}  {result.describe()}")
 
     if args.check_greedy:

@@ -1,34 +1,29 @@
-"""Top-down recursion with an array memo (memoized exhaustive search).
+"""top down recursion + memo array
 
-This is the exhaustive recursion of exhaustive.py plus one array, memo[0..A],
-that stores each sub-amount's answer the first time it is solved.
+basically exhaustive.py but we store each sub amount's answer in memo[0..A]
+the first time we solve it.
 
-Pseudocode
+pseudocode:
     solve(a):
-        if a = 0: return 0
-        if memo[a] is set: return memo[a]
-        best <- INF
-        for c in D (largest first) with c <= a:
-            best <- min(best, 1 + solve(a - c))
-        memo[a] <- best; return best
+        if a == 0: return 0
+        if memo[a] set: return memo[a]
+        best = INF
+        for c in D (biggest first) where c <= a:
+            best = min(best, 1 + solve(a - c))
+        memo[a] = best
+        return best
 
-Complexity (tied to this code)
-    Time  O(kA): each of the A + 1 sub-amounts is solved once (later calls hit
-          the memo in O(1)), and solving one does at most k loop steps.
-    Space O(A): the memo and choice lists, plus the recursion stack, which can
-          be up to A frames deep.
+time: O(kA), every sub amount 0..A solved once (after that its an O(1)
+      lookup) and each one loops over at most k coins
+space: O(A) for memo + choice, and the recursion stack can be up to A deep
 
-Recursion limit (risk from the proposal)
-    CPython stops at 1,000 nested calls by default, but the chain
-    solve(A) -> solve(A - c) -> ... can be far deeper. We raise the limit to
-    A + 1,000 for the duration of the call and restore it afterwards, and we
-    try the largest coin first, which keeps the chain short in practice
-    (about A / max(D) frames for systems that contain 1). The deepest frame
-    reached is returned in `max_depth` so experiments can report it.
+recursion limit: python stops at 1000 by default but solve(A) -> solve(A-c)
+-> ... can go way deeper. so we set the limit to A + 1000 during the call and
+put it back after. trying the biggest coin first keeps the chain short
+(about A / max(D) if theres a 1 coin). max depth is returned for E5.
 
-Correctness
-    Same recurrence and induction as dp.py; the memo only avoids recomputing
-    values, it never changes them, so the result equals the exhaustive search.
+correctness: same recurrence as dp.py, the memo just caches values and
+doesnt change them, so the answer is the same as exhaustive.
 """
 
 from __future__ import annotations
@@ -39,14 +34,14 @@ from .common import Result, rebuild, validate
 
 
 def memoized(coins: list[int], amount: int) -> Result:
-    """Exact minimum coins for `amount` by memoized recursion."""
+    """min coins using memoized recursion"""
     result, _ = memoized_with_depth(coins, amount)
     return result
 
 
 def memoized_with_depth(coins: list[int], amount: int) -> tuple[Result, int]:
-    """Like memoized(), and also return the deepest recursion level reached."""
-    ordered = sorted(validate(coins, amount), reverse=True)  # largest first
+    # also returns max recursion depth
+    ordered = sorted(validate(coins, amount), reverse=True)
     inf = amount + 1
     unset = -1
     memo = [unset] * (amount + 1)
