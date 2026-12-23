@@ -1,0 +1,23 @@
+[server]
+headless = true
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "none"
+
+[theme]
+base = "light"
+primaryColor = "#0B7A3B"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#E8F4EC"
+textColor = "#1C191A"
+font = "Urbanist, sans-serif"
+
+[[theme.fontFaces]]
+family = "Urbanist"
+url = "app/static/Urbanist.ttf"
+weight = "100 900"
