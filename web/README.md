@@ -8,6 +8,8 @@ pip install -r web/requirements.txt
 cd web && streamlit run app.py
 ```
 
+The live site updates itself: a push that changes `web/`, `src/`, `data/` or `results/` is checked and goes live within about two minutes. If a slide fails to open, the old version stays up.
+
 | Key | Does |
 |---|---|
 | Right arrow, Page Down | Next click |
